@@ -13,13 +13,20 @@
   <meta name="author" content="Home of Fabric">
   <link rel="canonical" href="https://m2koor.github.io/-HOF-Store/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23090909'/%3E%3Ctext x='50' y='65' font-size='34' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EHOF%3C/text%3E%3C/svg%3E">
+  <!-- Social sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Home of Fabric | Luxury in Every Thread">
-  <meta property="og:description" content="Discover premium men's fabrics at Home of Fabric.">
+  <meta property="og:description" content="Discover premium men's fabrics at Home of Fabric. Explore exclusive collections selected for quality, character and timeless style.">
   <meta property="og:url" content="https://m2koor.github.io/-HOF-Store/">
   <meta property="og:site_name" content="Home of Fabric">
   <meta property="og:locale" content="en_NG">
+  <meta property="og:image" content="https://m2koor.github.io/-HOF-Store/9E4938EA-48B3-42AE-BD08-75726E23B307.png">
+  <meta property="og:image:alt" content="Official Home of Fabric logo">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Home of Fabric | Luxury in Every Thread">
+  <meta name="twitter:description" content="Premium men's fabrics. Quality, craftsmanship and timeless style.">
+  <meta name="twitter:image" content="https://m2koor.github.io/-HOF-Store/9E4938EA-48B3-42AE-BD08-75726E23B307.png">
+  <!-- Structured business information -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -65,14 +72,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="store.js" defer></script>
-  <!-- Accessibility and header links -->
+  <!-- Accessibility -->
   <style>
     .skip-link {
       position: fixed;
       top: 12px;
       left: 12px;
       z-index: 99999;
-      display: inline-block;
       padding: 12px 18px;
       background: #090909;
       color: #fff;
@@ -80,8 +86,11 @@
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
+      transform: translateY(-160%);
+      transition: transform 0.2s ease;
     }
     .skip-link:focus {
+      transform: translateY(0);
       outline: 3px solid #777;
       outline-offset: 3px;
     }
@@ -103,10 +112,22 @@
       background: #fff;
       color: #090909 !important;
     }
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #555;
+      outline-offset: 4px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .skip-link {
+        transition: none;
+      }
+    }
   </style>
 </head>
 <body>
 
+Skip to content
 
 <!-- HEADER -->
 <header class="site-header" id="site-header">
@@ -114,7 +135,10 @@
     <img
       class="brand-logo"
       src="9E4938EA-48B3-42AE-BD08-75726E23B307.png"
-      alt="Home of Fabric official logo">
+      alt="Home of Fabric official logo"
+      width="60"
+      height="60"
+      fetchpriority="high">
     <span class="brand-name">HOME OF FABRIC</span>
   </a>
   <nav class="main-nav" aria-label="Main navigation">
@@ -123,7 +147,7 @@
     <a href="admin.html">Admin</a>
   </nav>
 
-<a class="header-enquire" href="https://wa.me/2348087674813?text=Hello%20Home%20of%20Fabric%2C%20I%20would%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener noreferrer">ENQUIRE ↗</a>
+ENQUIRE ↗
 </header>
 <main id="main-content">
   <!-- HERO -->
@@ -182,7 +206,8 @@
   <div
     id="category-chips"
     class="chips"
-    aria-label="Filter by category">
+    role="group"
+    aria-label="Filter products by category">
   </div>
   <label class="search-wrap">
     <span class="search-icon" aria-hidden="true">⌕</span>
@@ -205,6 +230,7 @@
 <div
   id="product-grid"
   class="product-grid"
+  aria-label="Available fabric collection"
   aria-live="polite">
 </div>
   </section>
@@ -271,7 +297,10 @@
   <img
     class="brand-logo"
     src="9E4938EA-48B3-42AE-BD08-75726E23B307.png"
-    alt="Home of Fabric official logo">
+    alt="Home of Fabric official logo"
+    width="60"
+    height="60"
+    loading="lazy">
   <span class="brand-name">HOME OF FABRIC</span>
 </a>
 <p class="footer-tagline">Luxury in Every Thread.</p>
@@ -288,10 +317,10 @@
 </div>
   </div>
   <div class="footer-bottom">
-    <span>
-      © <span id="year"></span> HOME OF FABRIC.
-      ALL RIGHTS RESERVED.
-    </span>
+<span>
+  © <span id="year"></span> HOME OF FABRIC.
+  ALL RIGHTS RESERVED.
+</span>
 <a href="#top">BACK TO TOP ↑</a>
   </div>
 </footer>
