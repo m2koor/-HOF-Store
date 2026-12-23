@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 
 const say = (id, message) => {
 const el = $(id);
-if (el) el.textContent = message || ‘’;
+if (el) el.textContent = message || '';
 };
 
 const BUCKET = c.STORAGE_BUCKET || ‘product-images’;
@@ -127,7 +127,7 @@ if (error) throw error;
 
 function makeBadge(label, state) {
 const badge = document.createElement(‘span’);
-badge.className = admin-product-badge ${state};
+badge.className = `admin-product-badge ${state}`;
 badge.textContent = label;
 
 return badge;
