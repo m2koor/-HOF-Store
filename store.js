@@ -43,6 +43,7 @@
           /^https?:\/\//i.test(src.trim())
         )
       : [];
+  // BODY SCROLL CONTROL
   function lockBody() {
     if (!document.body.dataset.hofLocked) {
       previousBodyOverflow = document.body.style.overflow;
@@ -59,6 +60,7 @@
       delete document.body.dataset.hofLocked;
     }
   }
+  // IMAGE FALLBACK
   function setImageFallback(image) {
     image.onerror = () => {
       image.onerror = null;
@@ -68,7 +70,7 @@
       placeholder.className = 'hof-image-placeholder';
       placeholder.textContent = 'HOF';
       placeholder.setAttribute('aria-label', 'Image unavailable');
-      image.parentElement?.append(placeholder);
+      image.insertAdjacentElement('afterend', placeholder);
     };
   }
   function clearImagePlaceholder(parent) {
@@ -90,6 +92,12 @@
       font-family: 'Playfair Display', serif;
       font-size: 32px;
       letter-spacing: 4px;
+    }
+    .hof-modal-thumbs .hof-image-placeholder {
+      min-height: 0;
+      height: 100%;
+      font-size: 12px;
+      letter-spacing: 1px;
     }
     .hof-modal,
     .hof-lightbox {
@@ -124,8 +132,14 @@
       animation: hofAppear .25s ease;
     }
     @keyframes hofAppear {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
     .hof-modal-close {
       position: absolute;
@@ -149,6 +163,10 @@
       background: #f5f5f5;
       cursor: zoom-in;
     }
+    .hof-modal-main-image:focus-visible {
+      outline: 2px solid #111;
+      outline-offset: -4px;
+    }
     .hof-modal-thumbs {
       display: flex;
       gap: 8px;
@@ -163,6 +181,7 @@
       flex: 0 0 65px;
       height: 65px;
       opacity: .65;
+      overflow: hidden;
     }
     .hof-modal-thumbs button.active {
       border-color: #111;
@@ -296,8 +315,12 @@
       font-size: 25px;
       background: rgba(35,35,35,.85);
     }
-    .hof-lightbox-prev { left: 12px; }
-    .hof-lightbox-next { right: 12px; }
+    .hof-lightbox-prev {
+      left: 12px;
+    }
+    .hof-lightbox-next {
+      right: 12px;
+    }
     .hof-lightbox-counter {
       position: absolute;
       bottom: 18px;
@@ -339,8 +362,12 @@
         width: 38px;
         height: 46px;
       }
-      .hof-lightbox-prev { left: 5px; }
-      .hof-lightbox-next { right: 5px; }
+      .hof-lightbox-prev {
+        left: 5px;
+      }
+      .hof-lightbox-next {
+        right: 5px;
+      }
       .hof-lightbox-controls {
         left: 8px;
         gap: 4px;
@@ -373,7 +400,9 @@
     <div class="hof-modal-box">
       <button class="hof-modal-close" type="button"
         aria-label="Close product details">&times;</button>
-      <img class="hof-modal-main-image" alt="">
+      <img class="hof-modal-main-image" alt=""
+        tabindex="0" role="button"
+        aria-label="Enlarge product image">
       <div class="hof-modal-thumbs"></div>
       <div class="hof-modal-content">
         <p class="hof-modal-category"></p>
@@ -469,7 +498,14 @@
     lightboxImage.removeAttribute('src');
     unlockBody();
     if (modal.classList.contains('open')) {
-      modal.querySelector('.hof-modal-main-image').focus?.();
+      const activeThumb = modal.querySelector(
+        '.hof-modal-thumbs button.active'
+      );
+      const closeButton =
+        modal.querySelector('.hof-modal-close');
+      const mainImage =
+        modal.querySelector('.hof-modal-main-image');
+      (activeThumb || closeButton || mainImage)?.focus();
     }
   }
   function showImage(index) {
@@ -489,7 +525,7 @@
       const placeholder = document.createElement('div');
       placeholder.className = 'hof-image-placeholder';
       placeholder.textContent = 'HOF';
-      mainImage.parentElement.append(placeholder);
+      mainImage.insertAdjacentElement('afterend', placeholder);
     };
     mainImage.src = currentImages[currentImageIndex];
     thumbs.forEach((button, i) => {
@@ -535,7 +571,9 @@
     setZoom(zoomLevel > 1 ? 1 : 2);
   });
   lightbox.addEventListener('click', e => {
-    if (e.target === lightbox) closeLightbox();
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
   });
   // MOBILE SWIPE
   let touchStartX = 0;
@@ -570,7 +608,9 @@
   modal.querySelector('.hof-modal-close')
     .addEventListener('click', closeModal);
   modal.addEventListener('click', e => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal) {
+      closeModal();
+    }
   });
   // OPEN PRODUCT
   function openProduct(p) {
@@ -588,6 +628,12 @@
       currentImages.length ? 'block' : 'none';
     mainImage.alt = currentProductName;
     mainImage.onclick = openLightbox;
+    mainImage.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openLightbox();
+      }
+    };
     thumbs.replaceChildren();
     thumbs.style.display =
       currentImages.length > 1 ? 'flex' : 'none';
@@ -595,7 +641,10 @@
       const button = document.createElement('button');
       const image = document.createElement('img');
       button.type = 'button';
-      button.setAttribute('aria-label', `View image ${index + 1}`);
+      button.setAttribute(
+        'aria-label',
+        `View image ${index + 1}`
+      );
       image.src = src;
       image.alt = `${currentProductName} image ${index + 1}`;
       image.loading = 'lazy';
@@ -636,14 +685,19 @@
       ...container.querySelectorAll(
         'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]'
       )
-    ].filter(el => el.offsetParent !== null);
+    ].filter(el =>
+      !el.hidden && el.getClientRects().length > 0
+    );
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (
+      !e.shiftKey &&
+      document.activeElement === last
+    ) {
       e.preventDefault();
       first.focus();
     }
