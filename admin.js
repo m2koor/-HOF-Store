@@ -7,7 +7,7 @@ const el = $(id);
 if (el) el.textContent = message || '';
 };
 
-const BUCKET = c.STORAGE_BUCKET || ‘product-images’;
+const BUCKET = c.STORAGE_BUCKET || 'product-images';
 
 if (
 !window.supabase ||
@@ -52,7 +52,7 @@ const user = data?.user;
 }
 
 db.auth.onAuthStateChange((event, session) => {
-if (event === ‘SIGNED_OUT’) {
+if (event === 'SIGNED_OUT') {
 showLogin(‘Your session has ended. Please sign in again.’);
 }
 
@@ -365,8 +365,8 @@ try {
 
 async function remove(p) {
 const confirmed = confirm(
-Delete "${p.name}" from your catalogue?\n\n +
-‘The product record will be deleted, but its uploaded images will remain in Storage.’
+  `Delete "${p.name}" from your catalogue?\n\n` +
+  'The product record will be deleted, but its uploaded images will remain in Storage.'
 );
 
 if (!confirmed) return;
