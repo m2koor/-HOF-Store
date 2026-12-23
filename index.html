@@ -65,26 +65,49 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="store.js" defer></script>
-  <!-- Accessible skip link -->
+  <!-- Accessibility and header links -->
   <style>
     .skip-link {
-      position: absolute;
-      top: -100px;
+      position: fixed;
+      top: 12px;
       left: 12px;
-      z-index: 9999;
+      z-index: 99999;
+      display: inline-block;
       padding: 12px 18px;
       background: #090909;
       color: #fff;
+      border: 1px solid #fff;
       text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
     }
     .skip-link:focus {
-      top: 12px;
+      outline: 3px solid #777;
+      outline-offset: 3px;
+    }
+    .header-enquire {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      background: #090909;
+      color: #fff !important;
+      text-decoration: none !important;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border: 1px solid #090909;
+      cursor: pointer;
+    }
+    .header-enquire:hover {
+      background: #fff;
+      color: #090909 !important;
     }
   </style>
 </head>
 <body>
 
-Skip to content
+SKIP TO CONTENT ↓
 
 <!-- HEADER -->
 <header class="site-header" id="site-header">
@@ -266,10 +289,10 @@ ENQUIRE ↗
 </div>
   </div>
   <div class="footer-bottom">
-<span>
-  © <span id="year"></span> HOME OF FABRIC.
-  ALL RIGHTS RESERVED.
-</span>
+    <span>
+      © <span id="year"></span> HOME OF FABRIC.
+      ALL RIGHTS RESERVED.
+    </span>
 <a href="#top">BACK TO TOP ↑</a>
   </div>
 </footer>
