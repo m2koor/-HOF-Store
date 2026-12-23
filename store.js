@@ -1,19 +1,39 @@
 (() => {
+  'use strict';
+
   const c = window.HOF_CONFIG || {};
   const $ = id => document.getElementById(id);
+
   const grid = $('product-grid');
   const status = $('catalogue-status');
+  const search = $('search');
+  const categoryBox = $('category-chips');
 
   let rows = [];
   let category = 'All';
-  let zoomLevel = 1;
+
   let currentImages = [];
   let currentImageIndex = 0;
   let currentProductName = '';
+  let zoomLevel = 1;
+  let lastFocusedElement = null;
 
-  $('year').textContent = new Date().getFullYear();
+  // BASIC PAGE SETUP
 
-  if (!window.supabase || !c.SUPABASE_URL || !c.SUPABASE_PUBLISHABLE_KEY) {
+  if ($('year')) {
+    $('year').textContent = new Date().getFullYear();
+  }
+
+  if (!grid || !status || !search || !categoryBox) {
+    console.error('HOF: Required catalogue elements are missing.');
+    return;
+  }
+
+  if (
+    !window.supabase ||
+    !c.SUPABASE_URL ||
+    !c.SUPABASE_PUBLISHABLE_KEY
+  ) {
     status.textContent = 'Catalogue connection is not configured.';
     return;
   }
@@ -23,9 +43,10 @@
     c.SUPABASE_PUBLISHABLE_KEY
   );
 
-  const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
+  const naira = value =>
+    '₦' + Number(value || 0).toLocaleString('en-NG');
 
-  // PRODUCT AND IMAGE VIEWER STYLES
+  // MODAL AND IMAGE VIEWER STYLES
 
   const modalStyle = document.createElement('style');
 
@@ -34,7 +55,7 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: rgba(0,0,0,.82);
+      background: rgba(0,0,0,.85);
       display: none;
       align-items: center;
       justify-content: center;
@@ -42,7 +63,9 @@
       overflow-y: auto;
     }
 
-    .hof-modal.open { display: flex; }
+    .hof-modal.open {
+      display: flex;
+    }
 
     .hof-modal-box {
       background: #fff;
@@ -58,12 +81,12 @@
       position: absolute;
       top: 12px;
       right: 12px;
-      z-index: 2;
+      z-index: 5;
       width: 42px;
       height: 42px;
       border: 0;
       background: #111;
-      color: white;
+      color: #fff;
       font-size: 25px;
       cursor: pointer;
     }
@@ -88,16 +111,15 @@
     .hof-modal-thumbs button {
       padding: 0;
       border: 2px solid #ddd;
-      background: white;
+      background: #fff;
       cursor: pointer;
       flex: 0 0 65px;
       height: 65px;
       opacity: .65;
-      transition: .2s ease;
     }
 
     .hof-modal-thumbs button.active {
-      border: 2px solid #111;
+      border-color: #111;
       opacity: 1;
     }
 
@@ -107,7 +129,9 @@
       object-fit: cover;
     }
 
-    .hof-modal-content { padding: 24px; }
+    .hof-modal-content {
+      padding: 24px;
+    }
 
     .hof-modal-content h2 {
       font-family: 'Playfair Display', serif;
@@ -136,28 +160,33 @@
     .hof-modal-order {
       display: inline-block;
       background: #111;
-      color: white;
+      color: #fff;
       padding: 15px 22px;
       text-decoration: none;
       margin-top: 18px;
       font-size: 12px;
       letter-spacing: 1px;
+      transition: .2s ease;
     }
 
-    .product-card { cursor: pointer; }
+    .hof-modal-order:hover {
+      background: #444;
+    }
+
+    .product-card {
+      cursor: pointer;
+    }
 
     .product-card:focus-visible {
       outline: 2px solid #111;
       outline-offset: 4px;
     }
 
-    /* FULL-SCREEN IMAGE VIEWER */
-
     .hof-lightbox {
       position: fixed;
       inset: 0;
       z-index: 10001;
-      background: rgba(0,0,0,.96);
+      background: rgba(0,0,0,.97);
       display: none;
       align-items: center;
       justify-content: center;
@@ -166,7 +195,9 @@
       touch-action: pan-y;
     }
 
-    .hof-lightbox.open { display: flex; }
+    .hof-lightbox.open {
+      display: flex;
+    }
 
     .hof-lightbox-image {
       max-width: 100%;
@@ -189,7 +220,7 @@
       width: 44px;
       height: 44px;
       border: 1px solid #777;
-      color: white;
+      color: #fff;
       background: #222;
       font-size: 27px;
       cursor: pointer;
@@ -210,16 +241,15 @@
       height: 44px;
       padding: 0 12px;
       border: 1px solid #777;
-      color: white;
+      color: #fff;
       background: #222;
       font-size: 18px;
       cursor: pointer;
     }
 
     .hof-zoom-level {
-      color: white;
+      color: #fff;
       font-size: 12px;
-      align-self: center;
       min-width: 45px;
       text-align: center;
     }
@@ -235,15 +265,20 @@
       background: rgba(35,35,35,.85);
     }
 
-    .hof-lightbox-prev { left: 12px; }
-    .hof-lightbox-next { right: 12px; }
+    .hof-lightbox-prev {
+      left: 12px;
+    }
+
+    .hof-lightbox-next {
+      right: 12px;
+    }
 
     .hof-lightbox-counter {
       position: absolute;
       bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      color: white;
+      color: #fff;
       font-size: 13px;
       letter-spacing: 1px;
       background: rgba(0,0,0,.55);
@@ -256,7 +291,9 @@
         max-height: 480px;
       }
 
-      .hof-modal-content h2 { font-size: 25px; }
+      .hof-modal-content h2 {
+        font-size: 25px;
+      }
 
       .hof-lightbox {
         padding: 70px 8px 15px;
@@ -267,17 +304,27 @@
         height: 46px;
       }
 
-      .hof-lightbox-prev { left: 5px; }
-      .hof-lightbox-next { right: 5px; }
+      .hof-lightbox-prev {
+        left: 5px;
+      }
 
-      .hof-lightbox-controls { left: 8px; gap: 4px; }
+      .hof-lightbox-next {
+        right: 5px;
+      }
+
+      .hof-lightbox-controls {
+        left: 8px;
+        gap: 4px;
+      }
 
       .hof-lightbox-controls button {
         min-width: 38px;
         padding: 0 8px;
       }
 
-      .hof-zoom-level { min-width: 38px; }
+      .hof-zoom-level {
+        min-width: 38px;
+      }
     }
   `;
 
@@ -294,9 +341,14 @@
 
   modal.innerHTML = `
     <div class="hof-modal-box">
-      <button class="hof-modal-close" type="button" aria-label="Close">&times;</button>
+      <button
+        class="hof-modal-close"
+        type="button"
+        aria-label="Close product details">
+        &times;
+      </button>
 
-      <img class="hof-modal-main-image" alt="" title="Tap to enlarge image">
+      <img class="hof-modal-main-image" alt="">
 
       <div class="hof-modal-thumbs"></div>
 
@@ -305,7 +357,11 @@
         <h2></h2>
         <p class="hof-modal-price"></p>
         <p class="hof-modal-description"></p>
-        <a class="hof-modal-order" target="_blank" rel="noopener">
+
+        <a
+          class="hof-modal-order"
+          target="_blank"
+          rel="noopener">
           ORDER ON WHATSAPP ↗
         </a>
       </div>
@@ -328,15 +384,26 @@
       <span class="hof-zoom-level">100%</span>
     </div>
 
-    <button class="hof-lightbox-close" type="button" aria-label="Close image">
+    <button
+      class="hof-lightbox-close"
+      type="button"
+      aria-label="Close image">
       &times;
     </button>
 
-    <button class="hof-lightbox-nav hof-lightbox-prev"
-      type="button" aria-label="Previous image">‹</button>
+    <button
+      class="hof-lightbox-nav hof-lightbox-prev"
+      type="button"
+      aria-label="Previous image">
+      ‹
+    </button>
 
-    <button class="hof-lightbox-nav hof-lightbox-next"
-      type="button" aria-label="Next image">›</button>
+    <button
+      class="hof-lightbox-nav hof-lightbox-next"
+      type="button"
+      aria-label="Next image">
+      ›
+    </button>
 
     <img class="hof-lightbox-image" alt="">
 
@@ -345,16 +412,31 @@
 
   document.body.append(lightbox);
 
-  const lightboxImage = lightbox.querySelector('.hof-lightbox-image');
-  const zoomText = lightbox.querySelector('.hof-zoom-level');
-  const counter = lightbox.querySelector('.hof-lightbox-counter');
-  const previousButton = lightbox.querySelector('.hof-lightbox-prev');
-  const nextButton = lightbox.querySelector('.hof-lightbox-next');
+  const lightboxImage =
+    lightbox.querySelector('.hof-lightbox-image');
+
+  const zoomText =
+    lightbox.querySelector('.hof-zoom-level');
+
+  const counter =
+    lightbox.querySelector('.hof-lightbox-counter');
+
+  const previousButton =
+    lightbox.querySelector('.hof-lightbox-prev');
+
+  const nextButton =
+    lightbox.querySelector('.hof-lightbox-next');
+
+  // ZOOM CONTROLS
 
   function updateZoom() {
     lightboxImage.style.transform = `scale(${zoomLevel})`;
-    lightboxImage.style.cursor = zoomLevel > 1 ? 'zoom-out' : 'zoom-in';
-    zoomText.textContent = `${Math.round(zoomLevel * 100)}%`;
+
+    lightboxImage.style.cursor =
+      zoomLevel > 1 ? 'zoom-out' : 'zoom-in';
+
+    zoomText.textContent =
+      `${Math.round(zoomLevel * 100)}%`;
   }
 
   function setZoom(value) {
@@ -362,19 +444,26 @@
     updateZoom();
   }
 
+  // IMAGE NAVIGATION
+
   function updateLightboxImage() {
     if (!currentImages.length) return;
 
     lightboxImage.src = currentImages[currentImageIndex];
-    lightboxImage.alt = `${currentProductName} image ${currentImageIndex + 1}`;
+
+    lightboxImage.alt =
+      `${currentProductName} image ${currentImageIndex + 1}`;
 
     counter.textContent =
       `${currentImageIndex + 1} / ${currentImages.length}`;
 
     const multiple = currentImages.length > 1;
 
-    previousButton.style.display = multiple ? 'block' : 'none';
-    nextButton.style.display = multiple ? 'block' : 'none';
+    previousButton.style.display =
+      multiple ? 'block' : 'none';
+
+    nextButton.style.display =
+      multiple ? 'block' : 'none';
 
     setZoom(1);
   }
@@ -391,6 +480,7 @@
   function closeLightbox() {
     lightbox.classList.remove('open');
     lightboxImage.removeAttribute('src');
+
     document.body.style.overflow =
       modal.classList.contains('open') ? 'hidden' : '';
   }
@@ -401,16 +491,22 @@
     currentImageIndex =
       (index + currentImages.length) % currentImages.length;
 
-    const mainImage = modal.querySelector('.hof-modal-main-image');
-    const thumbnails = modal.querySelectorAll('.hof-modal-thumbs button');
+    const mainImage =
+      modal.querySelector('.hof-modal-main-image');
+
+    const thumbnails =
+      modal.querySelectorAll('.hof-modal-thumbs button');
 
     mainImage.src = currentImages[currentImageIndex];
 
     thumbnails.forEach((button, i) => {
-      button.classList.toggle('active', i === currentImageIndex);
+      const active = i === currentImageIndex;
 
-      if (i === currentImageIndex) {
+      button.classList.toggle('active', active);
+
+      if (active) {
         button.setAttribute('aria-current', 'true');
+
         button.scrollIntoView({
           behavior: 'smooth',
           block: 'nearest',
@@ -438,17 +534,22 @@
     }
   }
 
-  lightbox.querySelector('[data-zoom="in"]').addEventListener('click', () => {
-    setZoom(zoomLevel + 0.5);
-  });
+  // ZOOM BUTTON EVENTS
 
-  lightbox.querySelector('[data-zoom="out"]').addEventListener('click', () => {
-    setZoom(zoomLevel - 0.5);
-  });
+  lightbox.querySelector('[data-zoom="in"]')
+    .addEventListener('click', () => {
+      setZoom(zoomLevel + 0.5);
+    });
 
-  lightbox.querySelector('[data-zoom="reset"]').addEventListener('click', () => {
-    setZoom(1);
-  });
+  lightbox.querySelector('[data-zoom="out"]')
+    .addEventListener('click', () => {
+      setZoom(zoomLevel - 0.5);
+    });
+
+  lightbox.querySelector('[data-zoom="reset"]')
+    .addEventListener('click', () => {
+      setZoom(1);
+    });
 
   lightbox.querySelector('.hof-lightbox-close')
     .addEventListener('click', closeLightbox);
@@ -461,7 +562,9 @@
   });
 
   lightbox.addEventListener('click', e => {
-    if (e.target === lightbox) closeLightbox();
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
   });
 
   // MOBILE SWIPE NAVIGATION
@@ -479,22 +582,23 @@
   lightbox.addEventListener('touchend', e => {
     if (!e.changedTouches.length || zoomLevel > 1) return;
 
-    const differenceX = e.changedTouches[0].clientX - touchStartX;
-    const differenceY = e.changedTouches[0].clientY - touchStartY;
+    const differenceX =
+      e.changedTouches[0].clientX - touchStartX;
 
-    if (Math.abs(differenceX) < 50 ||
-        Math.abs(differenceX) < Math.abs(differenceY)) {
+    const differenceY =
+      e.changedTouches[0].clientY - touchStartY;
+
+    if (
+      Math.abs(differenceX) < 50 ||
+      Math.abs(differenceX) < Math.abs(differenceY)
+    ) {
       return;
     }
 
-    if (differenceX < 0) {
-      nextImage();
-    } else {
-      previousImage();
-    }
+    differenceX < 0 ? nextImage() : previousImage();
   }, { passive: true });
 
-  // PRODUCT MODAL CONTROLS
+  // CLOSE PRODUCT MODAL
 
   function closeModal() {
     if (lightbox.classList.contains('open')) {
@@ -503,14 +607,23 @@
 
     modal.classList.remove('open');
     document.body.style.overflow = '';
+
+    if (lastFocusedElement) {
+      lastFocusedElement.focus();
+      lastFocusedElement = null;
+    }
   }
 
   modal.querySelector('.hof-modal-close')
     .addEventListener('click', closeModal);
 
   modal.addEventListener('click', e => {
-    if (e.target === modal) closeModal();
+    if (e.target === modal) {
+      closeModal();
+    }
   });
+
+  // KEYBOARD CONTROLS
 
   document.addEventListener('keydown', e => {
     if (lightbox.classList.contains('open')) {
@@ -524,7 +637,10 @@
         nextImage();
       }
 
-    } else if (modal.classList.contains('open') && e.key === 'Escape') {
+    } else if (
+      modal.classList.contains('open') &&
+      e.key === 'Escape'
+    ) {
       closeModal();
     }
   });
@@ -532,20 +648,26 @@
   // OPEN PRODUCT DETAILS
 
   function openProduct(p) {
+    lastFocusedElement = document.activeElement;
+
     currentImages = Array.isArray(p.images)
-      ? p.images.filter(Boolean)
+      ? p.images.filter(src => typeof src === 'string' && src.trim())
       : [];
 
     currentImageIndex = 0;
     currentProductName = p.name || 'HOF product';
 
-    const mainImage = modal.querySelector('.hof-modal-main-image');
-    const thumbs = modal.querySelector('.hof-modal-thumbs');
+    const mainImage =
+      modal.querySelector('.hof-modal-main-image');
 
-    mainImage.style.display = currentImages.length ? 'block' : 'none';
+    const thumbs =
+      modal.querySelector('.hof-modal-thumbs');
+
+    mainImage.style.display =
+      currentImages.length ? 'block' : 'none';
+
     mainImage.src = currentImages[0] || '';
     mainImage.alt = currentProductName;
-
     mainImage.onclick = openLightbox;
 
     thumbs.replaceChildren();
@@ -555,10 +677,17 @@
       const image = document.createElement('img');
 
       image.src = src;
-      image.alt = `${currentProductName} image ${index + 1}`;
+      image.alt =
+        `${currentProductName} image ${index + 1}`;
+
       image.loading = 'lazy';
 
-      button.setAttribute('aria-label', `View image ${index + 1}`);
+      button.type = 'button';
+
+      button.setAttribute(
+        'aria-label',
+        `View image ${index + 1}`
+      );
 
       button.append(image);
 
@@ -576,66 +705,97 @@
     modal.querySelector('.hof-modal-category').textContent =
       p.category || 'HOF COLLECTION';
 
-    modal.querySelector('.hof-modal-content h2').textContent = p.name || '';
+    modal.querySelector('.hof-modal-content h2').textContent =
+      p.name || '';
 
     modal.querySelector('.hof-modal-price').textContent =
       `${naira(p.price)} / ${p.unit || 'item'}`;
 
     modal.querySelector('.hof-modal-description').textContent =
-      p.description || 'Premium-quality fabric with an elegant finish.';
+      p.description ||
+      'Premium-quality fabric with an elegant finish.';
 
-    const number = (c.WHATSAPP_NUMBER || '2348087674813').replace(/\D/g, '');
+    const number =
+      (c.WHATSAPP_NUMBER || '2348087674813')
+        .replace(/\D/g, '');
 
     const message =
-      `Hello HOF, I am interested in ${p.name}. Please share availability and ordering details.`;
+      `Hello HOF, I am interested in ${p.name}. ` +
+      'Please share availability and ordering details.';
 
-    const order = modal.querySelector('.hof-modal-order');
+    const order =
+      modal.querySelector('.hof-modal-order');
 
-    order.href = `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+    order.href =
+      `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
+
+    modal.querySelector('.hof-modal-close').focus();
   }
 
   // CATEGORY FILTERS
 
   function renderCats() {
-    const box = $('category-chips');
-    box.replaceChildren();
+    categoryBox.replaceChildren();
 
-    ['All', ...new Set(rows.map(p => p.category).filter(Boolean))].forEach(v => {
-      const b = document.createElement('button');
+    const categories = [
+      'All',
+      ...new Set(
+        rows.map(p => p.category).filter(Boolean)
+      )
+    ];
 
-      b.className = 'chip' + (category === v ? ' active' : '');
-      b.textContent = v;
+    categories.forEach(value => {
+      const button = document.createElement('button');
 
-      b.onclick = () => {
-        category = v;
+      button.type = 'button';
+
+      button.className =
+        'chip' + (category === value ? ' active' : '');
+
+      button.textContent = value;
+
+      button.setAttribute(
+        'aria-pressed',
+        category === value ? 'true' : 'false'
+      );
+
+      button.addEventListener('click', () => {
+        category = value;
+
         renderCats();
         render();
-      };
+      });
 
-      box.append(b);
+      categoryBox.append(button);
     });
   }
 
   // PRODUCT CATALOGUE
 
   function render() {
-    const q = $('search').value.trim().toLowerCase();
+    const query = search.value.trim().toLowerCase();
 
-    const items = rows.filter(p =>
-      (category === 'All' || p.category === category) &&
-      `${p.name} ${p.category} ${p.description || ''}`.toLowerCase().includes(q)
-    );
+    const items = rows.filter(p => {
+      const matchesCategory =
+        category === 'All' || p.category === category;
+
+      const searchableText =
+        `${p.name || ''} ${p.category || ''} ${p.description || ''}`
+          .toLowerCase();
+
+      return matchesCategory && searchableText.includes(query);
+    });
 
     grid.replaceChildren();
 
     status.textContent = items.length
       ? `${items.length} product(s) in the collection`
-      : (rows.length
-          ? 'No products match your search.'
-          : 'Our collection is being prepared. Please check back soon.');
+      : rows.length
+        ? 'No products match your search.'
+        : 'Our collection is being prepared. Please check back soon.';
 
     items.forEach(p => {
       const card = document.createElement('article');
@@ -643,20 +803,29 @@
       card.className = 'product-card';
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', `View details for ${p.name}`);
+
+      card.setAttribute(
+        'aria-label',
+        `View details for ${p.name}`
+      );
+
+      // PRODUCT IMAGE
 
       const media = document.createElement('div');
+
       media.className = 'product-image';
 
       if (p.images?.[0]) {
-        const im = document.createElement('img');
+        const image = document.createElement('img');
 
-        im.src = p.images[0];
-        im.alt = p.name;
-        im.loading = 'lazy';
+        image.src = p.images[0];
+        image.alt = p.name || 'HOF product';
+        image.loading = 'lazy';
 
-        media.append(im);
+        media.append(image);
       }
+
+      // NEW ARRIVAL BADGE
 
       if (p.is_new_arrival) {
         const badge = document.createElement('span');
@@ -667,33 +836,56 @@
         media.append(badge);
       }
 
+      // PRODUCT INFORMATION
+
       const body = document.createElement('div');
+
       body.className = 'product-info';
 
       const cat = document.createElement('p');
+
       cat.className = 'product-category';
       cat.textContent = p.category || 'HOF COLLECTION';
 
       const title = document.createElement('h3');
-      title.textContent = p.name;
 
-      const desc = document.createElement('p');
-      desc.className = 'product-description';
-      desc.textContent =
-        p.description || 'Premium-quality fabric with an elegant finish.';
+      title.textContent = p.name || 'HOF Product';
+
+      const description = document.createElement('p');
+
+      description.className = 'product-description';
+
+      description.textContent =
+        p.description ||
+        'Premium-quality fabric with an elegant finish.';
 
       const price = document.createElement('p');
+
       price.className = 'product-price';
-      price.textContent = `${naira(p.price)} / ${p.unit || 'item'}`;
+
+      price.textContent =
+        `${naira(p.price)} / ${p.unit || 'item'}`;
 
       const link = document.createElement('span');
+
       link.className = 'text-link';
       link.textContent = 'VIEW PRODUCT DETAILS ↗';
 
-      body.append(cat, title, desc, price, link);
+      body.append(
+        cat,
+        title,
+        description,
+        price,
+        link
+      );
+
       card.append(media, body);
 
-      card.addEventListener('click', () => openProduct(p));
+      // OPEN PRODUCT
+
+      card.addEventListener('click', () => {
+        openProduct(p);
+      });
 
       card.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -706,24 +898,50 @@
     });
   }
 
-  $('search').addEventListener('input', render);
+  // SEARCH
+
+  search.addEventListener('input', render);
 
   // LOAD PRODUCTS FROM SUPABASE
 
-  db.from('products')
-    .select('id,name,price,category,unit,description,images,is_available,is_new_arrival,created_at')
-    .eq('is_available', true)
-    .order('created_at', { ascending: false })
-    .then(({ data, error }) => {
+  async function loadProducts() {
+    status.textContent = 'Loading our collection...';
+
+    try {
+      const { data, error } = await db
+        .from('products')
+        .select(`
+          id,
+          name,
+          price,
+          category,
+          unit,
+          description,
+          images,
+          is_available,
+          is_new_arrival,
+          created_at
+        `)
+        .eq('is_available', true)
+        .order('created_at', { ascending: false });
+
       if (error) {
-        status.textContent = 'Unable to load the collection. Please try again later.';
-        console.error(error);
-        return;
+        throw error;
       }
 
       rows = data || [];
 
       renderCats();
       render();
-    });
+
+    } catch (error) {
+      console.error('HOF catalogue error:', error);
+
+      status.textContent =
+        'Unable to load the collection. Please try again later.';
+    }
+  }
+
+  loadProducts();
+
 })();
